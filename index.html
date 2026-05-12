@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Rekapan Wilayah Kerja - BPS Minahasa Selatan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+        
+        .stat-card-blue {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .stat-card-green {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        
+        .stat-card-orange {
+            background: linear-gradient(135deg, #ff9a56 0%, #ff6a88 100%);
+        }
+        
+        .stat-card-purple {
+            background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%);
+        }
+        
+        table {
+            border-collapse: collapse;
+        }
+        
+        tbody tr {
+            border-bottom: 1px solid #e5e7eb;
+            transition: background-color 0.3s ease;
+        }
+        
+        tbody tr:hover {
+            background-color: #f9fafb;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <div class="gradient-bg text-white py-8">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex items-center gap-3 mb-4">
+                <i class="fas fa-chart-bar text-3xl"></i>
+                <div>
+                    <h1 class="text-4xl font-bold">Minahasa Selatan</h1>
+                    <p class="text-indigo-100">Dashboard Wilayah Kerja BPS</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <!-- Statistics Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <!-- Total SLS -->
+            <div class="stat-card-blue card-hover rounded-lg p-6 text-white shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-indigo-100 text-sm font-medium">Total SLS</p>
+                        <p class="text-4xl font-bold mt-2" id="totalSLS">-</p>
+                    </div>
+                    <i class="fas fa-layer-group text-5xl opacity-20"></i>
+                </div>
+            </div>
+
+            <!-- Total Kecamatan -->
+            <div class="stat-card-green card-hover rounded-lg p-6 text-white shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-green-100 text-sm font-medium">Kecamatan</p>
+                        <p class="text-4xl font-bold mt-2" id="totalKecamatan">-</p>
+                    </div>
+                    <i class="fas fa-map-marked-alt text-5xl opacity-20"></i>
+                </div>
+            </div>
+
+            <!-- Total Desa -->
+            <div class="stat-card-orange card-hover rounded-lg p-6 text-white shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-orange-100 text-sm font-medium">Desa/Kelurahan</p>
+                        <p class="text-4xl font-bold mt-2" id="totalDesa">-</p>
+                    </div>
+                    <i class="fas fa-home text-5xl opacity-20"></i>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Filter Section -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                <div>
+                    <label for="kecamatanFilter" class="block text-sm font-semibold text-gray-700 mb-2">Filter Kecamatan</label>
+                    <select id="kecamatanFilter" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="">Semua Kecamatan</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label for="searchInput" class="block text-sm font-semibold text-gray-700 mb-2">Cari Data</label>
+                    <input type="text" id="searchInput" placeholder="Cari kecamatan, desa, atau SLS..." 
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <!-- SLS by Kecamatan -->
+            <div class="bg-white rounded-lg shadow-lg p-6 card-hover">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-chart-bar text-indigo-600 mr-2"></i>Distribusi SLS per Kecamatan
+                </h2>
+                <canvas id="chartKecamatan"></canvas>
+            </div>
+
+            <!-- Rekap Kecamatan -->
+            <div class="bg-white rounded-lg shadow-lg p-6 card-hover">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-list-ol text-indigo-600 mr-2"></i>Rekap Kecamatan
+                </h2>
+                <div class="overflow-x-auto max-h-96">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="bg-indigo-50 border-b-2 border-indigo-200">
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Kecamatan</th>
+                                <th class="px-4 py-3 text-right font-semibold text-gray-700">Desa</th>
+                                <th class="px-4 py-3 text-right font-semibold text-gray-700">SLS</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recapBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Table Section -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-bold text-gray-800">
+                    <i class="fas fa-table text-indigo-600 mr-2"></i>Detail Data Wilayah Kerja
+                </h2>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="bg-indigo-50 border-b-2 border-indigo-200">
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">ID SLS</th>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">Kecamatan</th>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">Desa</th>
+                            <th class="px-6 py-3 text-left font-semibold text-gray-700">Nama SLS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="mt-4 text-center text-gray-500 text-sm">
+                Menampilkan <span id="recordCount">0</span> dari <span id="totalRecords">0</span> data
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="bg-gray-800 text-gray-300 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-sm">Dashboard Wilayah Kerja BPS Minahasa Selatan &copy; 2026</p>
+        </div>
+    </div>
+
+    <script>
+        let csvData = [];
+        let filteredData = [];
+        let chartKecamatan = null;
+
+        // Load CSV data
+        async function loadData() {
+            try {
+                const response = await fetch('daftarwilayahkerja.csv');
+                const text = await response.text();
+                const lines = text.trim().split('\n');
+                const headers = lines[0].split(',');
+                
+                csvData = lines.slice(1).map(line => {
+                    const values = line.split(',');
+                    return {
+                        idSLS: values[0],
+                        kdKab: values[1],
+                        kdKec: values[2],
+                        kdDesa: values[3],
+                        nmkab: values[4],
+                        namaKec: values[5],
+                        namaDesa: values[6],
+                        namaSLS: values[7]
+                    };
+                });
+                
+                filteredData = csvData;
+                generateStatistics();
+                populateKecamatanFilter();
+                applyFilters();
+            } catch (error) {
+                console.error('Error loading data:', error);
+            }
+        }
+
+        function generateStatistics() {
+            // Total SLS
+            document.getElementById('totalSLS').textContent = csvData.length;
+            
+            // Total Kecamatan (unique)
+            const kecamatan = new Set(csvData.map(d => d.namaKec));
+            document.getElementById('totalKecamatan').textContent = kecamatan.size;
+            
+            // Total Desa (unique)
+            const desa = new Set(csvData.map(d => `${d.kdKec}-${d.kdDesa}`));
+            document.getElementById('totalDesa').textContent = desa.size;
+        }
+
+        function populateKecamatanFilter() {
+            const select = document.getElementById('kecamatanFilter');
+            const kecamatan = [...new Set(csvData.map(d => d.namaKec))].sort();
+
+            kecamatan.forEach(namaKec => {
+                const option = document.createElement('option');
+                option.value = namaKec;
+                option.textContent = namaKec;
+                select.appendChild(option);
+            });
+        }
+
+        function generateCharts(data = csvData) {
+            // Chart 1: SLS by Kecamatan
+            const kecamatanCount = {};
+            data.forEach(d => {
+                kecamatanCount[d.namaKec] = (kecamatanCount[d.namaKec] || 0) + 1;
+            });
+            
+            const ctx1 = document.getElementById('chartKecamatan').getContext('2d');
+            if (chartKecamatan) {
+                chartKecamatan.destroy();
+            }
+
+            chartKecamatan = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(kecamatanCount),
+                    datasets: [{
+                        label: 'Jumlah SLS',
+                        data: Object.values(kecamatanCount),
+                        backgroundColor: [
+                            '#667eea',
+                            '#764ba2',
+                            '#f093fb',
+                            '#11998e',
+                            '#38ef7d',
+                            '#ff9a56',
+                            '#ff6a88'
+                        ],
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function populateRecap(data = csvData) {
+            const recap = {};
+
+            data.forEach(row => {
+                if (!recap[row.namaKec]) {
+                    recap[row.namaKec] = {
+                        desa: new Set(),
+                        sls: 0
+                    };
+                }
+
+                recap[row.namaKec].desa.add(`${row.kdKec}-${row.kdDesa}`);
+                recap[row.namaKec].sls += 1;
+            });
+
+            const tbody = document.getElementById('recapBody');
+            tbody.innerHTML = '';
+
+            Object.entries(recap)
+                .sort((a, b) => a[0].localeCompare(b[0]))
+                .forEach(([namaKec, item]) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="px-4 py-3 text-gray-800 font-medium">${namaKec}</td>
+                        <td class="px-4 py-3 text-right text-gray-800">${item.desa.size}</td>
+                        <td class="px-4 py-3 text-right text-indigo-600 font-semibold">${item.sls}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+        }
+
+        function populateTable(data = csvData) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="px-6 py-3 font-mono text-gray-800">${row.idSLS}</td>
+                    <td class="px-6 py-3 text-gray-800">${row.namaKec}</td>
+                    <td class="px-6 py-3 text-gray-800">${row.namaDesa}</td>
+                    <td class="px-6 py-3 text-indigo-600 font-medium">${row.namaSLS}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            
+            document.getElementById('recordCount').textContent = data.length;
+            document.getElementById('totalRecords').textContent = csvData.length;
+        }
+
+        function applyFilters() {
+            const selectedKecamatan = document.getElementById('kecamatanFilter').value;
+            const query = document.getElementById('searchInput').value.toLowerCase();
+
+            filteredData = csvData.filter(row => 
+                (!selectedKecamatan || row.namaKec === selectedKecamatan) &&
+                (
+                    row.namaKec.toLowerCase().includes(query) ||
+                    row.namaDesa.toLowerCase().includes(query) ||
+                    row.namaSLS.toLowerCase().includes(query) ||
+                    row.idSLS.toLowerCase().includes(query)
+                )
+            );
+
+            generateCharts(filteredData);
+            populateRecap(filteredData);
+            populateTable(filteredData);
+        }
+
+        // Filter functionality
+        document.getElementById('searchInput').addEventListener('keyup', applyFilters);
+        document.getElementById('kecamatanFilter').addEventListener('change', applyFilters);
+
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', loadData);
+    </script>
+</body>
+</html>
